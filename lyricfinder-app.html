@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LyricFinder - Cari Lirik Lagu Favorit Anda</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --text-color: #333;
+            --bg-color: #ffffff;
+            --card-bg: #f8f9fa;
+            --border-color: #dee2e6;
+        }
+
+        [data-theme="dark"] {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --text-color: #e0e0e0;
+            --bg-color: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --border-color: #404040;
+        }
+
+        * {
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background-color: var(--primary-color) !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+
+        .search-container {
+            max-width: 700px;
+            margin: 2rem auto;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            border-radius: 50px;
+            padding: 15px 50px 15px 20px;
+            border: 2px solid var(--border-color);
+            background-color: var(--card-bg);
+            color: var(--text-color);
+        }
+
+        .search-box input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+        }
+
+        .search-box button {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            border: none;
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .suggestions {
+            position: absolute;
+            width: 100%;
+            max-height: 300px;
+            overflow-y: auto;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            margin-top: 5px;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .suggestion-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .suggestion-item:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+        .lyrics-display {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 15px;
+            white-space: pre-wrap;
+            font-size: 1.1rem;
+            line-height: 1.8;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            border: none;
+            border-radius: 50px;
+            padding: 10px 25px;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .history-item, .favorite-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .history-item:hover, .favorite-item:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+        }
+
+        .spinner {
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .auth-container {
+            max-width: 450px;
+            margin: 50px auto;
+        }
+
+        .auth-card {
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .theme-toggle {
+            cursor: pointer;
+            font-size: 1.2rem;
+            margin-left: 15px;
+        }
+
+        .song-card {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .bookmark-btn {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .bookmark-btn.active {
+            color: #f39c12;
+        }
+
+        @media (max-width: 768px) {
+            .lyrics-display {
+                padding: 20px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-music"></i> LyricFinder
+            </a>
+            <div class="d-flex align-items-center">
+                <span class="theme-toggle" onclick="toggleTheme()">
+                    <i class="fas fa-moon" id="theme-icon"></i>
+                </span>
+                <span class="text-white ms-3" id="user-name"></span>
+                <button class="btn btn-light btn-sm ms-3 hidden" id="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Auth Pages -->
+    <div id="auth-page" class="container">
+        <!-- Login Form -->
+        <div id="login-form" class="auth-container">
+            <div class="auth-card">
+                <h2 class="text-center mb-4"><i class="fas fa-user-circle"></i> Login</h2>
+                <form onsubmit="handleLogin(event)">
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" id="login-email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-control" id="login-password" required>
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="remember-me">
+                        <label class="form-check-label" for="remember-me">Ingat Saya</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mb-3">Login</button>
+                    <div class="text-center">
+                        <a href="#" onclick="showForgotPassword()">Lupa Password?</a>
+                        <p class="mt-3">Belum punya akun? <a href="#" onclick="showRegister()">Daftar di sini</a></p>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Register Form -->
+        <div id="register-form" class="auth-container hidden">
+            <div class="auth-card">
+                <h2 class="text-center mb-4"><i class="fas fa-user-plus"></i> Daftar</h2>
+                <form onsubmit="handleRegister(event)">
+                    <div class="mb-3">
+                        <label class="form-label">Nama</label>
+                        <input type="text" class="form-control" id="register-name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" id="register-email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password (min. 6 karakter)</label>
+                        <input type="password" class="form-control" id="register-password" minlength="6" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Konfirmasi Password</label>
+                        <input type="password" class="form-control" id="register-confirm" minlength="6" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mb-3">Daftar</button>
+                    <div class="text-center">
+                        <p>Sudah punya akun? <a href="#" onclick="showLogin()">Login di sini</a></p>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Forgot Password -->
+        <div id="forgot-password-form" class="auth-container hidden">
+            <div class="auth-card">
+                <h2 class="text-center mb-4"><i class="fas fa-key"></i> Lupa Password</h2>
+                <p class="text-center mb-4">Masukkan email Anda untuk reset password</p>
+                <form onsubmit="handleForgotPassword(event)">
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" id="forgot-email" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mb-3">Reset Password</button>
+                    <div class="text-center">
+                        <a href="#" onclick="showLogin()">Kembali ke Login</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="main-app" class="container hidden">
+        <!-- Search Section -->
+        <div class="search-container">
+            <h1 class="text-center mb-4">Cari Lirik Lagu Favorit Anda</h1>
+            <div class="search-box">
+                <input type="text" class="form-control" id="search-input" 
+                       placeholder="Masukkan judul lagu atau nama artis..." 
+                       oninput="handleSearchInput(this.value)"
+                       onkeypress="handleSearchKeypress(event)">
+                <button onclick="searchLyrics()"><i class="fas fa-search"></i></button>
+                <div id="suggestions" class="suggestions hidden"></div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <ul class="nav nav-tabs justify-content-center">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" onclick="showTab('home')">
+                            <i class="fas fa-home"></i> Beranda
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showTab('lyrics')">
+                            <i class="fas fa-file-alt"></i> Lirik
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showTab('favorites')">
+                            <i class="fas fa-heart"></i> Favorit
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showTab('history')">
+                            <i class="fas fa-history"></i> Riwayat
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Home Tab -->
+        <div id="home-tab" class="tab-content">
+            <h3 class="mb-4">Rekomendasi Lagu Populer</h3>
+            <div class="row" id="recommended-songs"></div>
+        </div>
+
+        <!-- Lyrics Tab -->
+        <div id="lyrics-tab" class="tab-content hidden">
+            <div id="lyrics-content">
+                <div class="text-center text-muted">
+                    <i class="fas fa-search fa-3x mb-3"></i>
+                    <p>Cari lagu untuk melihat liriknya</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Favorites Tab -->
+        <div id="favorites-tab" class="tab-content hidden">
+            <h3 class="mb-4">Lagu Favorit</h3>
+            <div id="favorites-list"></div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="history-tab" class="tab-content hidden">
+            <h3 class="mb-4">Riwayat Pencarian</h3>
+            <div id="history-list"></div>
+        </div>
+    </div>
+
+    <script>
+        // Data dummy untuk simulasi
+        const songsDatabase = [
+            { id: 1, title: "Bohemian Rhapsody", artist: "Queen", lyrics: "Is this the real life?\nIs this just fantasy?\nCaught in a landslide\nNo escape from reality\nOpen your eyes\nLook up to the skies and see\nI'm just a poor boy, I need no sympathy\nBecause I'm easy come, easy go\nLittle high, little low\nAny way the wind blows doesn't really matter to me, to me" },
+            { id: 2, title: "Imagine", artist: "John Lennon", lyrics: "Imagine there's no heaven\nIt's easy if you try\nNo hell below us\nAbove us only sky\nImagine all the people\nLiving for today\n\nImagine there's no countries\nIt isn't hard to do\nNothing to kill or die for\nAnd no religion too\nImagine all the people\nLiving life in peace" },
+            { id: 3, title: "Hotel California", artist: "Eagles", lyrics: "On a dark desert highway, cool wind in my hair\nWarm smell of colitas, rising up through the air\nUp ahead in the distance, I saw a shimmering light\nMy head grew heavy and my sight grew dim\nI had to stop for the night\n\nThere she stood in the doorway\nI heard the mission bell\nAnd I was thinking to myself\nThis could be Heaven or this could be Hell" },
+            { id: 4, title: "Stairway to Heaven", artist: "Led Zeppelin", lyrics: "There's a lady who's sure all that glitters is gold\nAnd she's buying a stairway to heaven\nWhen she gets there she knows, if the stores are all closed\nWith a word she can get what she came for\nOoh, ooh, and she's buying a stairway to heaven" },
+            { id: 5, title: "Sweet Child O' Mine", artist: "Guns N' Roses", lyrics: "She's got a smile that it seems to me\nReminds me of childhood memories\nWhere everything was as fresh as the bright blue sky\nNow and then when I see her face\nShe takes me away to that special place\nAnd if I stared too long\nI'd probably break down and cry" },
+            { id: 6, title: "Smells Like Teen Spirit", artist: "Nirvana", lyrics: "Load up on guns, bring your friends\nIt's fun to lose and to pretend\nShe's over-bored and self-assured\nOh no, I know a dirty word\n\nHello, hello, hello, how low\nHello, hello, hello, how low\nHello, hello, hello, how low\nHello, hello, hello" },
+            { id: 7, title: "Yesterday", artist: "The Beatles", lyrics: "Yesterday, all my troubles seemed so far away\nNow it looks as though they're here to stay\nOh, I believe in yesterday\n\nSuddenly, I'm not half the man I used to be\nThere's a shadow hanging over me\nOh, yesterday came suddenly" },
+            { id: 8, title: "Billie Jean", artist: "Michael Jackson", lyrics: "She was more like a beauty queen from a movie scene\nI said don't mind, but what do you mean, I am the one\nWho will dance on the floor in the round\nShe said I am the one, who will dance on the floor in the round\n\nShe told me her name was Billie Jean, as she caused a scene\nThen every head turned with eyes that dreamed of being the one\nWho will dance on the floor in the round" }
+        ];
+
+        let currentUser = null;
+        let searchHistory = [];
+        let favorites = [];
+        let currentLyrics = null;
+
+        // Initialize
+        window.onload = function() {
+            checkAuth();
+            loadTheme();
+            loadUserData();
+        };
+
+        // Auth Functions
+        function checkAuth() {
+            const user = localStorage.getItem('currentUser');
+            const rememberMe = localStorage.getItem('rememberMe');
+            
+            if (user && rememberMe === 'true') {
+                currentUser = JSON.parse(user);
+                showMainApp();
+            } else {
+                showAuthPage();
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const confirm = document.getElementById('register-confirm').value;
+
+            if (password !== confirm) {
+                alert('Password tidak cocok!');
+                return;
+            }
+
+            // Get existing users
+            let users = JSON.parse(localStorage.getItem('users') || '[]');
+            
+            // Check if email exists
+            if (users.find(u => u.email === email)) {
+                alert('Email sudah terdaftar!');
+                return;
+            }
+
+            // Simple password hashing (untuk demo)
+            const hashedPassword = btoa(password);
+            
+            users.push({ name, email, password: hashedPassword });
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            alert('Registrasi berhasil! Silakan login.');
+            showLogin();
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const rememberMe = document.getElementById('remember-me').checked;
+
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const user = users.find(u => u.email === email);
+
+            if (!user || user.password !== btoa(password)) {
+                alert('Email atau password salah!');
+                return;
+            }
+
+            currentUser = { name: user.name, email: user.email };
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            localStorage.setItem('rememberMe', rememberMe);
+
+            showMainApp();
+        }
+
+        function handleForgotPassword(e) {
+            e.preventDefault();
+            const email = document.getElementById('forgot-email').value;
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const user = users.find(u => u.email === email);
+
+            if (user) {
+                alert('Link reset password telah dikirim ke email Anda! (Demo: Password akan direset ke "newpass123")');
+                // In real app, send email with reset link
+                user.password = btoa('newpass123');
+                localStorage.setItem('users', JSON.stringify(users));
+                showLogin();
+            } else {
+                alert('Email tidak ditemukan!');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('currentUser');
+            localStorage.removeItem('rememberMe');
+            currentUser = null;
+            showAuthPage();
+        }
+
+        function showLogin() {
+            document.getElementById('login-form').classList.remove('hidden');
+            document.getElementById('register-form').classList.add('hidden');
+            document.getElementById('forgot-password-form').classList.add('hidden');
+        }
+
+        function showRegister() {
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('register-form').classList.remove('hidden');
+            document.getElementById('forgot-password-form').classList.add('hidden');
+        }
+
+        function showForgotPassword() {
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('register-form').classList.add('hidden');
+            document.getElementById('forgot-password-form').classList.remove('hidden');
+        }
+
+        function showAuthPage() {
+            document.getElementById('auth-page').classList.remove('hidden');
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('logout-btn').classList.add('hidden');
+        }
+
+        function showMainApp() {
+            document.getElementById('auth-page').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('logout-btn').classList.remove('hidden');
+            document.getElementById('user-name').textContent = currentUser.name;
+            displayRecommendedSongs();
+            displayHistory();
+            displayFavorites();
+        }
+
+        // Theme Toggle
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            
+            const icon = document.getElementById('theme-icon');
+            icon.className = newTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+        }
+
+        function loadTheme() {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+            const icon = document.getElementById('theme-icon');
+            icon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+        }
+
+        // Load user data
+        function loadUserData() {
+            if (currentUser) {
+                const key = `history_${currentUser.email}`;
+                searchHistory = JSON.parse(localStorage.getItem(key) || '[]');
+                
+                const favKey = `favorites_${currentUser.email}`;
+                favorites = JSON.parse(localStorage.getItem(favKey) || '[]');
+            }
+        }
+
+        // Search Functions
+        function handleSearchInput(value) {
+            const suggestions = document.getElementById('suggestions');
+            
+            if (value.length < 2) {
+                suggestions.classList.add('hidden');
+                return;
+            }
+
+            const filtered = songsDatabase.filter(song => 
+                song.title.toLowerCase().includes(value.toLowerCase()) ||
+                song.artist.toLowerCase().includes(value.toLowerCase())
+            );
+
+            if (filtered.length > 0) {
+                suggestions.innerHTML = filtered.map(song => 
+                    `<div class="suggestion-item" onclick="selectSong(${song.id})">
+                        <strong>${song.title}</strong><br>
+                        <small>${song.artist}</small>
+                    </div>`
+                ).join('');
+                suggestions.classList.remove('hidden');
+            } else {
+                suggestions.classList.add('hidden');
+            }
+        }
+
+        function handleSearchKeypress(e) {
+            if (e.key === 'Enter') {
+                searchLyrics();
+            }
+        }
+
+        function searchLyrics() {
+            const query = document.getElementById('search-input').value.trim();
+            if (!query) return;
+
+            showLoading();
+
+            setTimeout(() => {
+                const song = songsDatabase.find(s => 
+                    s.title.toLowerCase().includes(query.toLowerCase()) ||
+                    s.artist.toLowerCase().includes(query.toLowerCase())
+                );
+
+                if (song) {
+                    displayLyrics(song);
+                    addToHistory(song);
+                } else {
+                    showNoResults();
+                }
+
+                document.getElementById('suggestions').classList.add('hidden');
+            }, 800);
+        }
+
+        function selectSong(id) {
+            const song = songsDatabase.find(s => s.id === id);
+            document.getElementById('search-input').value = song.title;
+            document.getElementById('suggestions').classList.add('hidden');
+            
+            showLoading();
+            setTimeout(() => {
+                displayLyrics(song);
+                addToHistory(song);
+            }, 500);
+        }
+
+        function displayLyrics(song) {
+            currentLyrics = song;
+            const isBookmarked = favorites.some(f => f.id === song.id);
+            
+            document.getElementById('lyrics-content').innerHTML = `
+                <div class="text-center mb-4">
+                    <h2>${song.title}</h2>
+                    <p class="text-muted">${song.artist}</p>
+                    <button class="bookmark-btn ${isBookmarked ? 'active' : ''}" onclick="toggleBookmark()">
+                        <i class="fas fa-star"></i>
+                    </button>
+                </div>
+                <div class="lyrics-display">${song.lyrics}</div>
+            `;
+            
+            showTab('lyrics');
+        }
+
+        function showLoading() {
+            document.getElementById('lyrics-content').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p class="mt-3">Mencari lirik...</p>
+                </div>
+            `;
+            showTab('lyrics');
+        }
+
+        function showNoResults() {
+            document.getElementById('lyrics-content').innerHTML = `
+                <div class="text-center text-muted">
+                    <i class="fas fa-exclamation-circle fa-3x mb-3"></i>
+                    <p>Lirik tidak ditemukan</p>
+                </div>
+            `;
+        }
+
+        // Bookmark Functions
+        function toggleBookmark() {
+            if (!currentLyrics) return;
+
+            const index = favorites.findIndex(f => f.id === currentLyrics.id);
+            
+            if (index > -1) {
+                favorites.splice(index, 1);
+            } else {
+                favorites.push(currentLyrics);
+            }
+
+            const key = `favorites_${currentUser.email}`;
+            localStorage.setItem(key, JSON.stringify(favorites));
+            
+            displayLyrics(currentLyrics);
+            displayFavorites();
+        }
+
+        function displayFavorites() {
+            const container = document.getElementById('favorites-list');
+            
+            if (favorites.length === 0) {
+                container.innerHTML = '<p class="text-muted text-center">Belum ada lagu favorit</p>';
+                return;
+            }
+
+            container.innerHTML = favorites.map(song => `
+                <div class="favorite-item" onclick="selectSong(${song.id})">
+                    <div>
+                        <strong>${song.title}</strong><br>
+                        <small>${song.artist}</small>
+                    </div>
+                    <i class="fas fa-star text-warning"></i>
+                </div>
+            `).join('');
+        }
+
+        // History Functions
+        function addToHistory(song) {
+            searchHistory = searchHistory.filter(s => s.id !== song.id);
+            searchHistory.unshift(song);
+            
+            if (searchHistory.length > 10) {
+                searchHistory = searchHistory.slice(0, 10);
+            }
+
+            const key = `history_${currentUser.email}`;
+            localStorage.setItem(key, JSON.stringify(searchHistory));
+            displayHistory();
+        }
+
+        function displayHistory() {
+            const container = document.getElementById('history-list');
+            
+            if (searchHistory.length === 0) {
+                container.innerHTML = '<p class="text-muted text-center">Belum ada riwayat pencarian</p>';
+                return;
+            }
+
+            container.innerHTML = searchHistory.map(song => `
+                <div class="history-item" onclick="selectSong(${song.id})">
+                    <div>
+                        <strong>${song.title}</strong><br>
+                        <small>${song.artist}</small>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+            `).join('');
+        }
+
+        // Display recommended songs
+        function displayRecommendedSongs() {
+            const container = document.getElementById('recommended-songs');
+            const recommended = songsDatabase.slice(0, 6);
+
+            container.innerHTML = recommended.map(song => `
+                <div class="col-md-4 mb-3">
+                    <div class="card song-card" onclick="selectSong(${song.id})">
+                        <div class="card-body">
+                            <h5 class="card-title">${song.title}</h5>
+                            <p class="card-text text-muted">${song.artist}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('
